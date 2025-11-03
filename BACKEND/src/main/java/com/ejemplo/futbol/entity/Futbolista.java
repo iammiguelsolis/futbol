@@ -26,5 +26,5 @@ public class Futbolista {
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     @JsonBackReference
-    private Equipo equipo;
+    private Equipo equipo;  
 }

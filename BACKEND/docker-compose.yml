@@ -1,0 +1,51 @@
+# Versión de la sintaxis de Docker Compose
+version: '3.8'
+
+# Aquí definimos nuestros "servicios" (contenedores)
+services:
+
+  # --- Servicio 1: La Base de Datos MySQL ---
+  # Esto le dice a Docker que vaya y descargue la imagen oficial de MySQL
+  mysql-db:
+    image: mysql:8.0
+    container_name: futbol-db
+    ports:
+      # Mapea el puerto 3306 de tu PC al puerto 3306 del contenedor.
+      # Así, tu Workbench (en tu PC) puede conectarse al contenedor.
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456789 # ¡Elige una contraseña!
+      MYSQL_DATABASE: futbol_db     # Le dice a la imagen de MySQL que cree esta BD
+    volumes:
+      # Esto crea un "disco duro externo" (volumen) para guardar tus datos.
+      # Si borras el contenedor, tus datos NO se pierden.
+      - futbol-db-data:/var/lib/mysql
+
+  # --- Servicio 2: Tu App de Spring Boot ---
+  spring-app:
+    container_name: futbol-api
+    # ¡Esta es la magia! Le dice: "Busca un Dockerfile aquí (.)
+    # y constrúyelo tú mismo".
+    build: .
+    ports:
+      # Mapea el puerto 8080 de tu PC al puerto 8080 de tu app
+      - "8080:8080"
+    environment:
+      # --- ¡LA PARTE MÁS IMPORTANTE! ---
+      # Le pasamos la configuración de la BD a tu app de Spring.
+
+      # Fíjate que el host NO es 'localhost'.
+      # Es 'mysql-db', el nombre del servicio de la BD que definimos arriba.
+      # Docker se encarga de que 'mysql-db' apunte al contenedor correcto.
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/futbol_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 123456789
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      # Le dice a Docker: "No enciendas 'spring-app'
+      # hasta que 'mysql-db' esté completamente listo".
+      - mysql-db
+
+# Aquí definimos el "disco duro externo" (volumen) que usará mysql-db
+volumes:
+  futbol-db-data:
